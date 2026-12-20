@@ -1,0 +1,33 @@
+{
+  "name": "together-apart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite frontend",
+    "build": "tsc && vite build frontend",
+    "lint": "biome lint frontend/src",
+    "format": "biome format --write frontend/src",
+    "test": "playwright test",
+    "api": "tsx backend/src/server.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
