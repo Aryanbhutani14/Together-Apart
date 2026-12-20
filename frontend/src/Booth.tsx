@@ -21,7 +21,11 @@ function snap(video: HTMLVideoElement) {
 function stop(stream?: MediaStream) {
 	for (const track of stream?.getTracks() ?? []) track.stop();
 }
-export function Booth() {
+export function Booth({
+	finish,
+}: {
+	finish?: (photos: string[]) => React.ReactNode;
+}) {
 	const video = useRef<HTMLVideoElement>(null);
 	const active = useRef<MediaStream | null>(null);
 	const version = useRef(0);
@@ -154,7 +158,8 @@ export function Booth() {
 	}
 	return (
 		<div className="booth">
-			{status === "done" && <Strip photos={photos} />}
+			{status === "done" &&
+				(finish ? finish(photos) : <Strip photos={photos} />)}
 			<div hidden={status === "done"}>
 				<div className="view">
 					<video

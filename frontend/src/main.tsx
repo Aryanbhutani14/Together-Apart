@@ -1,3 +1,4 @@
+import { Duo } from "./Duo";
 import { createRoot } from "react-dom/client";
 import { useRef, useState } from "react";
 import {
@@ -38,12 +39,18 @@ function Prints() {
 	);
 }
 function App() {
-	const [mode, setMode] = useState("");
+	const [mode, setMode] = useState(
+		location.hash.startsWith("#duo/") ? "Duo" : "",
+	);
+	function home() {
+		history.replaceState(null, "", location.pathname);
+		setMode("");
+	}
 	const info = useRef<HTMLDialogElement>(null);
 	return (
 		<>
 			<header>
-				<button type="button" className="brand" onClick={() => setMode("")}>
+				<button type="button" className="brand" onClick={home}>
 					<Camera />
 					Together Apart
 				</button>
@@ -94,16 +101,12 @@ function App() {
 					</section>
 				) : (
 					<section className="studio">
-						<button type="button" onClick={() => setMode("")}>
+						<button type="button" onClick={home}>
 							<ArrowLeft />
 							Back home
 						</button>
 						<h2>{mode} Booth</h2>
-						{mode === "Solo" ? (
-							<Booth />
-						) : (
-							<p>Finish My Frame and Live Booth are coming soon.</p>
-						)}
+						{mode === "Solo" ? <Booth /> : <Duo />}
 					</section>
 				)}
 			</main>

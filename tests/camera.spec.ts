@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 test("permission failure and explicit request", async ({ page }) => {
@@ -12,7 +13,7 @@ test("permission failure and explicit request", async ({ page }) => {
 	await page.getByText("Enable camera").click();
 	await expect(page.getByRole("alert")).toContainText("denied");
 });
-test("cancel, capture, retake and release", async ({ page }) => {
+async function mockCamera(page: Page) {
 	await page.addInitScript(() => {
 		navigator.mediaDevices.getUserMedia = async () => {
 			const c = document.createElement("canvas");
@@ -28,6 +29,9 @@ test("cancel, capture, retake and release", async ({ page }) => {
 		};
 		navigator.mediaDevices.enumerateDevices = async () => [];
 	});
+}
+test("cancel, capture, retake and release", async ({ page }) => {
+	await mockCamera(page);
 	await page.goto("/");
 	await page.clock.install();
 	const click = (label: string) =>
@@ -85,4 +89,37 @@ test("cancel, capture, retake and release", async ({ page }) => {
 	]);
 	await click("Start over");
 	await expect(page.getByRole("img")).toHaveCount(0);
+});
+
+test("two browsers finish the same invitation", async ({ page, browser }) => {
+	test.setTimeout(60000);
+	const guest = await browser.newPage();
+	for (const p of [page, guest]) {
+		await mockCamera(p);
+		await p.clock.install();
+	}
+	await page.goto("/");
+	await page.getByText("Duo Booth").click();
+	await page.getByText("Start a strip").click();
+	async function upload(p: Page, action: string) {
+		await p.getByText("Enable camera").click();
+		await p.getByText("Start countdown").click();
+		await p.clock.runFor(14000);
+		await expect(p.getByText(action)).toBeDisabled();
+		await p.getByRole("checkbox").check();
+		await p.getByText(action).click();
+	}
+	await upload(page, "Create invitation");
+	const url = await page.getByLabel("Share this invitation").inputValue();
+	expect(url).not.toContain(page.url().split("/").at(-2));
+	await guest.goto(url);
+	await upload(guest, "Complete strip");
+	await expect(guest.getByText("Download PNG")).toBeVisible({ timeout: 12000 });
+	await page.clock.runFor(6000);
+	await expect(page.getByText("Download PNG")).toBeVisible({ timeout: 12000 });
+	for (const p of [page, guest]) {
+		await expect(p.locator("canvas")).toHaveAttribute("width", "2560");
+		await expect(p.locator("canvas")).toHaveAttribute("height", "3840");
+	}
+	await guest.close();
 });
