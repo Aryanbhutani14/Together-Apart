@@ -66,3 +66,26 @@ input[type="text"] {
 		font-size: 38px;
 	}
 }
+
+.editor {
+	display: grid;
+	grid-template-columns: minmax(100px, 210px) 1fr;
+	gap: 24px;
+	align-items: start;
+}
+.editor canvas {
+	width: 100%;
+	box-shadow: 0 5px 20px #382c2629;
+}
+.editor label {
+	display: block;
+}
+@media (max-width: 950px) {
+	.editor {
+		grid-template-columns: 1fr;
+	}
+	.editor canvas {
+		max-width: 175px;
+		margin: auto;
+	}
+}

@@ -1,3 +1,4 @@
+import { Strip } from "./Strip";
 import "./booth.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
@@ -153,6 +154,7 @@ export function Booth() {
 	}
 	return (
 		<div className="booth">
+			{status === "done" && <Strip photos={photos} />}
 			<div hidden={status === "done"}>
 				<div className="view">
 					<video

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 test("permission failure and explicit request", async ({ page }) => {
 	await page.addInitScript(() => {
@@ -54,6 +55,34 @@ test("cancel, capture, retake and release", async ({ page }) => {
 	await page.clock.runFor(3500);
 	expect(await released()).toBeTruthy();
 	await expect(page.getByRole("img")).toHaveCount(4);
+	await expect(page.getByText("Download PNG")).toBeVisible();
+	const pixel = () =>
+		page
+			.locator("canvas")
+			.evaluate((c) =>
+				Array.from(
+					(c as HTMLCanvasElement)
+						.getContext("2d")
+						?.getImageData(100, 100, 1, 1).data ?? [],
+				),
+			);
+	expect((await pixel())[2]).toBeGreaterThan(240);
+	for (const name of ["Sepia", "Vintage", "Monochrome"]) {
+		await page.getByLabel("Filter").selectOption(name);
+		await expect(page.getByText("Download PNG")).toBeVisible();
+	}
+	const [r, g, b] = await pixel();
+	expect([g, b]).toEqual([r, r]);
+	await page.getByLabel("Caption").fill("Together");
+	await page.getByLabel("Frame color").selectOption("#d5a6a0");
+	await page.getByLabel("Add today").check();
+	const download = page.waitForEvent("download");
+	await page.getByText("Download PNG").click();
+	const bytes = readFileSync(await (await download).path());
+	expect(bytes.toString("ascii", 1, 4)).toBe("PNG");
+	expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([
+		1320, 4000,
+	]);
 	await click("Start over");
 	await expect(page.getByRole("img")).toHaveCount(0);
 });
