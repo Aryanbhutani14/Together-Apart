@@ -99,11 +99,11 @@ function App() {
 							Back home
 						</button>
 						<h2>{mode} Booth</h2>
-						<p>
-							{mode === "Solo"
-								? "Four timed portraits in one strip."
-								: "Finish My Frame and Live Booth are coming soon."}
-						</p>
+						{mode === "Solo" ? (
+							<Booth />
+						) : (
+							<p>Finish My Frame and Live Booth are coming soon.</p>
+						)}
 					</section>
 				)}
 			</main>
@@ -128,3 +128,4 @@ function App() {
 }
 createRoot(document.getElementById("root") as HTMLElement).render(<App />);
 import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import { Booth } from "./Booth";

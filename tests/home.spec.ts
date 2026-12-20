@@ -3,7 +3,7 @@ for (const width of [360, 768, 1440])
 	test(`home ${width}`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 850 });
 		await page.goto("/");
-		await page.getByRole("button",{name:"How it works"}).click();
+		await page.getByRole("button", { name: "How it works" }).click();
 		await expect(page.getByRole("dialog")).toBeVisible();
 		await page.keyboard.press("Escape");
 		await page.evaluate(() => document.fonts.ready);
