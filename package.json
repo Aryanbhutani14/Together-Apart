@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite frontend",
     "build": "tsc && vite build frontend",
-    "lint": "biome lint frontend/src",
-    "format": "biome format --write frontend/src",
+    "lint": "biome lint frontend/src tests",
+    "format": "biome format --write frontend/src tests",
     "test": "playwright test",
     "api": "tsx backend/src/server.ts"
   },
