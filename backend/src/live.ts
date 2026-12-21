@@ -32,9 +32,12 @@ async function ice() {
 		return cloudflareIce(TURN_KEY_ID || "", TURN_KEY_API_TOKEN || "");
 	if (
 		process.env.NODE_ENV === "production" &&
+		!process.env.STUN_URL &&
 		!(process.env.TURN_SECRET && process.env.TURN_URL)
 	)
-		throw Error("Relay configuration missing");
+		throw Error("STUN or TURN configuration missing");
+	if (Boolean(process.env.TURN_URL) !== Boolean(process.env.TURN_SECRET))
+		throw Error("Incomplete TURN configuration");
 	const servers: RTCIceServer[] = [];
 	if (process.env.STUN_URL) servers.push({ urls: process.env.STUN_URL });
 	if (process.env.TURN_URL && process.env.TURN_SECRET) {

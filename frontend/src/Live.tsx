@@ -137,7 +137,7 @@ export function Live() {
 							timeout = window.setTimeout(
 								() =>
 									finish(
-										"Video connection timed out. Rejoin or check TURN settings.",
+										"Video connection timed out. Try another network or use Finish My Frame.",
 									),
 								25000,
 							);

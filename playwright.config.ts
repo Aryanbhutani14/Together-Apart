@@ -17,7 +17,7 @@ export default defineConfig({
 				TURN_KEY_API_TOKEN: "",
 				TURN_URL: "",
 				TURN_SECRET: "",
-				STUN_URL: "",
+				STUN_URL: "stun:127.0.0.1:3478",
 				SUPABASE_SERVICE_ROLE_KEY: "",
 			},
 			url: "http://127.0.0.1:3101/config",

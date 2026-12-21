@@ -16,9 +16,13 @@ test("live room limits seats and waits for both people", async ({
 	const a = join(owner),
 		b = join(guest);
 	try {
-		await Promise.all(
+		const configs = await Promise.all(
 			[a, b].map((s) => new Promise((resolve) => s.once("joined", resolve))),
 		);
+		expect(configs).toEqual([
+			[{ urls: "stun:127.0.0.1:3478" }],
+			[{ urls: "stun:127.0.0.1:3478" }],
+		]);
 		const third = join(guest);
 		await new Promise((resolve) => third.once("unavailable", resolve));
 		third.close();

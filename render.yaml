@@ -22,7 +22,5 @@ services:
         sync: false
       - key: RETENTION_HOURS
         value: "24"
-      - key: TURN_KEY_ID
-        sync: false
-      - key: TURN_KEY_API_TOKEN
-        sync: false
+      - key: STUN_URL
+        value: "stun:stun.cloudflare.com:3478"
