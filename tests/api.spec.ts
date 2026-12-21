@@ -1,10 +1,19 @@
-import { test, expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+const test = base.extend<{ api: string }>({
+	api: async ({ baseURL }, use) =>
+		use(
+			baseURL === "https://together-apart-blond.vercel.app"
+				? "https://together-apart-api.onrender.com"
+				: "http://127.0.0.1:3101",
+		),
+});
 
 test("scoped invitations, validation, concurrent completion and deletion", async ({
 	request,
+	api,
 	page,
 }) => {
-	const url = "http://127.0.0.1:3101/rooms";
+	const url = `${api}/rooms`;
 	const jpeg = (background: string) =>
 		page.evaluate((fill) => {
 			const c = document.createElement("canvas");
@@ -31,31 +40,36 @@ test("scoped invitations, validation, concurrent completion and deletion", async
 	const auth = (token: string) => ({
 		headers: { Authorization: `Bearer ${token}` },
 	});
-	expect((await request.get(path)).status()).toBe(404);
-	expect(
-		(await (await request.get(path, auth(guest))).json()).photos,
-	).toBeNull();
-	expect((await request.delete(path, auth(guest))).status()).toBe(403);
-	expect((await request.post(path, { ...auth(owner), data })).status()).toBe(
-		403,
-	);
-	data.photos.fill(await jpeg("blue"));
-	const finish = async () =>
-		(await request.post(path, { ...auth(guest), data })).status();
-	expect((await Promise.all([finish(), finish()])).sort()).toEqual([204, 409]);
-	const result = async (token: string) =>
-		(await (await request.get(path, auth(token))).json()).photos;
-	const images = await result(owner);
-	expect(images).toHaveLength(8);
-	expect(images).toEqual(await result(guest));
-	expect(images[0]).not.toEqual(images[1]);
-	expect(images[0]).toEqual(images[2]);
-	expect((await request.delete(path, auth(owner))).status()).toBe(204);
-	expect((await request.get(path, auth(guest))).status()).toBe(404);
+	try {
+		expect((await request.get(path)).status()).toBe(404);
+		expect(
+			(await (await request.get(path, auth(guest))).json()).photos,
+		).toBeNull();
+		expect((await request.delete(path, auth(guest))).status()).toBe(403);
+		expect((await request.post(path, { ...auth(owner), data })).status()).toBe(
+			403,
+		);
+		data.photos.fill(await jpeg("blue"));
+		const finish = async () =>
+			(await request.post(path, { ...auth(guest), data })).status();
+		expect((await Promise.all([finish(), finish()])).sort()).toEqual([
+			204, 409,
+		]);
+		const result = async (token: string) =>
+			(await (await request.get(path, auth(token))).json()).photos;
+		const images = await result(owner);
+		expect(images).toHaveLength(8);
+		expect(images).toEqual(await result(guest));
+		expect(images[0]).not.toEqual(images[1]);
+		expect(images[0]).toEqual(images[2]);
+	} finally {
+		expect((await request.delete(path, auth(owner))).status()).toBe(204);
+		expect((await request.get(path, auth(guest))).status()).toBe(404);
+	}
 });
 
-test("public health check discloses no settings", async ({ request }) => {
-	const response = await request.get("http://127.0.0.1:3101/healthz");
+test("public health check discloses no settings", async ({ request, api }) => {
+	const response = await request.get(`${api}/healthz`);
 	expect(response.status()).toBe(200);
 	expect(await response.json()).toEqual({ ok: true });
 	expect(response.headers()["cache-control"]).toBe("no-store");

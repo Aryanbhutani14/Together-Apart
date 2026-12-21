@@ -112,14 +112,27 @@ test("two browsers finish the same invitation", async ({ page, browser }) => {
 	await upload(page, "Create invitation");
 	const url = await page.getByLabel("Share this invitation").inputValue();
 	expect(url).not.toContain(page.url().split("/").at(-2));
-	await guest.goto(url);
-	await upload(guest, "Complete strip");
-	await expect(guest.getByText("Download PNG")).toBeVisible({ timeout: 12000 });
-	await page.clock.runFor(6000);
-	await expect(page.getByText("Download PNG")).toBeVisible({ timeout: 12000 });
-	for (const p of [page, guest]) {
-		await expect(p.locator("canvas")).toHaveAttribute("width", "2560");
-		await expect(p.locator("canvas")).toHaveAttribute("height", "3840");
+	try {
+		await guest.goto(url);
+		await upload(guest, "Complete strip");
+		await expect(guest.getByText("Download PNG")).toBeVisible({
+			timeout: 12000,
+		});
+		await page.clock.runFor(6000);
+		await expect(page.getByText("Download PNG")).toBeVisible({
+			timeout: 12000,
+		});
+		for (const p of [page, guest]) {
+			await expect(p.locator("canvas")).toHaveAttribute("width", "2560");
+			await expect(p.locator("canvas")).toHaveAttribute("height", "3840");
+		}
+	} finally {
+		page.once("dialog", (d) => d.accept());
+		const deleted = page.waitForResponse(
+			(r) => r.request().method() === "DELETE" && r.url().includes("/rooms/"),
+		);
+		await page.getByText("Delete strip").click();
+		expect((await deleted).status()).toBe(204);
+		await guest.close();
 	}
-	await guest.close();
 });

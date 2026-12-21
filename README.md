@@ -2,6 +2,8 @@
 
 Different places. Same frame.
 
+[Open Together Apart](https://together-apart-blond.vercel.app) · [API health](https://together-apart-api.onrender.com/healthz)
+
 Solo, Finish My Frame and Live Booth are implemented and tested locally. The screenshots use simulated cameras with generated portraits.
 
 ![Live Booth with two connected cameras](docs/live.png)
@@ -15,6 +17,8 @@ Solo, Finish My Frame and Live Booth are implemented and tested locally. The scr
 Use Node 22.17+ with npm. The frontend and API share a root lockfile. Run `npm ci`, then `npm run api` and `npm run dev` in separate terminals. Visit http://localhost:5173. The dev server proxies /api to port 3001. Solo also works without the API.
 
 Run `npm run lint`, `npm run build`, then `npm test`. Playwright serves the production build on port 4173 and uses a separate ephemeral API on 3101. Tests use Edge locally or Playwright Chromium with CI=true. Browser tests use synthetic camera streams.
+
+Run `npx playwright test --config playwright.production.ts` manually to check the public deployment. This creates temporary test sessions with synthetic images, attempts owner deletion at the end of each invitation test, and uses generated portraits in the live test. The default suite stays local.
 
 ## Solo
 
