@@ -11,13 +11,15 @@ export default defineConfig({
 				PORT: "3101",
 				WEB_ORIGIN: "http://127.0.0.1:4173",
 				SUPABASE_URL: "",
+				SUPABASE_SECRET_KEY: "",
+				NODE_ENV: "test",
 				SUPABASE_SERVICE_ROLE_KEY: "",
 			},
 			url: "http://127.0.0.1:3101/config",
 		},
 		{
 			command:
-				"vite preview frontend --host 127.0.0.1 --port 4173 --strictPort",
+				"vite preview frontend --host 127.0.0.1 --port 4173 --strictPort --bypass-lock",
 			env: { TEST_API: "http://127.0.0.1:3101" },
 			url: "http://127.0.0.1:4173",
 		},

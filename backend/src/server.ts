@@ -13,7 +13,16 @@ const hours = Number(process.env.RETENTION_HOURS || 24);
 if (!(hours > 0 && hours <= 168)) throw Error("Invalid retention");
 const secret = () => randomBytes(32).toString("base64url");
 const digest = (key: string) => createHash("sha256").update(key).digest("hex");
+if (
+	process.env.NODE_ENV === "production" &&
+	(!origin.startsWith("https://") || new URL(origin).origin !== origin)
+)
+	throw Error("WEB_ORIGIN must be an exact HTTPS origin");
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.disable("x-powered-by");
+app.get("/healthz", (_, res) =>
+	res.set("Cache-Control", "no-store").json({ ok: true }),
+);
 app.use(
 	cors({ origin }),
 	rateLimit({ limit: 180, windowMs: 60000 }),
@@ -143,6 +152,7 @@ setInterval(
 ).unref();
 const server = createServer(app);
 live(app, server, origin, write, validate);
+await store.verifyStorage();
 server.listen(
 	Number(process.env.PORT || 3001),
 	process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1",

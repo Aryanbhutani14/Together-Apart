@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: together-apart-api
+    runtime: node
+    plan: free
+    repo: https://github.com/Aryanbhutani14/Together-Apart
+    branch: main
+    buildCommand: npm ci --include=dev
+    startCommand: npm run api
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"
+      - key: NODE_ENV
+        value: production
+      - key: WEB_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: RETENTION_HOURS
+        value: "24"

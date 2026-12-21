@@ -53,3 +53,10 @@ test("scoped invitations, validation, concurrent completion and deletion", async
 	expect((await request.delete(path, auth(owner))).status()).toBe(204);
 	expect((await request.get(path, auth(guest))).status()).toBe(404);
 });
+
+test("public health check discloses no settings", async ({ request }) => {
+	const response = await request.get("http://127.0.0.1:3101/healthz");
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toEqual({ ok: true });
+	expect(response.headers()["cache-control"]).toBe("no-store");
+});

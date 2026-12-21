@@ -8,7 +8,9 @@ export type Room = {
 	left: string;
 	right: string | null;
 };
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+const { SUPABASE_URL } = process.env;
+const SUPABASE_SERVICE_ROLE_KEY =
+	process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const db =
 	SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
 		? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -126,4 +128,16 @@ export async function cleanup() {
 			).data
 		: [...sessions.values()].filter((r) => r.expires <= Date.now());
 	for (const { id } of expired) await remove(id);
+}
+
+export async function verifyStorage() {
+	if (!db) return;
+	const { data, error } = await db.storage.getBucket("duo-private");
+	if (error || !data || data.public !== false)
+		throw Error("A private duo-private bucket is required");
+	await db
+		.from("duo_sessions")
+		.select("id,owner,guest,expires,left,right")
+		.limit(0)
+		.throwOnError();
 }
