@@ -19,6 +19,7 @@ export function Live() {
 	const [photos, save] = useState<string[]>([]);
 	useEffect(() => {
 		if (!attempt) return;
+		let submitted = false;
 		let ended = false,
 			stream: MediaStream | undefined,
 			pc: RTCPeerConnection | undefined,
@@ -28,6 +29,7 @@ export function Live() {
 			offset = 0,
 			latency = Infinity;
 		function reset() {
+			submitted = false;
 			clearInterval(timer);
 			mark(false);
 			consent.current = false;
@@ -56,7 +58,7 @@ export function Live() {
 			finish("Disconnected. Rejoin to try again.");
 		}
 		function hidden() {
-			if (document.hidden && consent.current) cancel();
+			if (document.hidden && consent.current && !submitted) cancel();
 		}
 		async function begin() {
 			try {
@@ -101,7 +103,7 @@ export function Live() {
 								s.emit("signal", { candidate: e.candidate.toJSON() });
 						};
 						peer.onconnectionstatechange = () => {
-							if (ended) return;
+							if (ended || submitted) return;
 							if (["failed", "disconnected"].includes(peer.connectionState))
 								leave();
 						};
@@ -217,12 +219,13 @@ export function Live() {
 						if (frames.length === 4) {
 							clearInterval(timer);
 							say("Finishing your strip…");
+							submitted = true;
 							s.emit("frames", run, frames);
 						}
 					}, 40);
 				});
 				s.on("result", (images: string[]) => {
-					if (!consent.current || ended) return;
+					if (!consent.current || ended || !submitted) return;
 					save(images);
 					finish("Your strip is ready.");
 				});
@@ -265,7 +268,7 @@ export function Live() {
 					</button>
 				) : (
 					<div className="actions">
-						{online && (
+						{online && message !== "Finishing your strip…" && (
 							<button
 								type="button"
 								className="primary"
@@ -297,11 +300,17 @@ export function Live() {
 					Video only. Both people must be ready to share four photos through the
 					server. Network delays can affect timing.
 				</p>
-				{invite && (
+				{invite && !online && (
 					<Copy
 						label="Invite your friend"
 						url={`${location.origin + location.pathname}#live/${id}/${invite}`}
 					/>
+				)}
+				{online && (
+					<p>
+						Both cameras are connected. Keep this tab open until the strip
+						appears.
+					</p>
 				)}
 				<small>Rooms expire after 30 minutes.</small>
 			</aside>

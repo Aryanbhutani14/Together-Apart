@@ -108,6 +108,16 @@ export function Strip({
 				aria-label="Photo strip preview"
 			/>
 			<div>
+				{duo && (
+					<>
+						<div className="keepsake">Together Apart ♡</div>
+						<h3>Your strip is ready</h3>
+						<p>
+							Four moments, side by side. Save the full-size PNG before you
+							leave.
+						</p>
+					</>
+				)}
 				{!duo && (
 					<>
 						<label>

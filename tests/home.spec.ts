@@ -6,6 +6,8 @@ for (const width of [360, 768, 1440])
 		await page.getByRole("button", { name: "How it works" }).click();
 		await expect(page.getByRole("dialog")).toBeVisible();
 		await page.keyboard.press("Escape");
+		await page.mouse.move(0, 0);
+		await page.locator("main").click({ position: { x: 1, y: 1 } });
 		await page.evaluate(() => document.fonts.ready);
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth),

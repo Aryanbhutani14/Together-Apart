@@ -6,12 +6,20 @@ test("live cameras connect, cancel, synchronize and save identical PNGs", async 
 }) => {
 	test.setTimeout(95000);
 	const friend = await browser.newPage();
+	await friend.setViewportSize({ width: 390, height: 844 });
 	const pair = [page, friend];
 	for (const [index, p] of pair.entries()) {
 		await p.route("**/fixture.png", (route) =>
 			route.fulfill({ path: "frontend/src/frames.png" }),
 		);
 		await p.addInitScript((index) => {
+			const now = Date.now;
+			Date.now = () => now() + index * 90000;
+			const original = HTMLCanvasElement.prototype.toDataURL;
+			HTMLCanvasElement.prototype.toDataURL = function (...args) {
+				if (this.width === 1200) performance.mark("capture");
+				return original.apply(this, args);
+			};
 			navigator.mediaDevices.getUserMedia = async (options) => {
 				if (options?.audio !== false) throw Error("Unexpected audio");
 				const img = new Image();
@@ -55,6 +63,13 @@ test("live cameras connect, cancel, synchronize and save identical PNGs", async 
 		await expect(p.getByRole("status")).toHaveText("Both cameras connected.", {
 			timeout: 15000,
 		});
+	await friend.getByText("Leave room").click();
+	await expect(page.getByRole("status")).toContainText("Disconnected");
+	await both("Join with camera");
+	for (const p of pair)
+		await expect(p.getByRole("status")).toHaveText("Both cameras connected.", {
+			timeout: 15000,
+		});
 	const ready = "Ready to capture and share";
 	await both(ready);
 	await expect(page.getByRole("status")).toContainText("Shot 1");
@@ -66,8 +81,14 @@ test("live cameras connect, cancel, synchronize and save identical PNGs", async 
 	await page.screenshot({
 		path: "test-results/live.png",
 		fullPage: true,
-		mask: [page.locator("input")],
 	});
+	await friend.screenshot({
+		path: "test-results/mobile-live.png",
+		fullPage: true,
+	});
+	expect(
+		await friend.evaluate(() => document.documentElement.scrollWidth),
+	).toBe(390);
 	const files = await Promise.all(
 		pair.map(async (p) => {
 			const link = p.getByText("Download PNG");
@@ -77,6 +98,19 @@ test("live cameras connect, cancel, synchronize and save identical PNGs", async 
 			return readFileSync(await (await file).path());
 		}),
 	);
+	const times = await Promise.all(
+		pair.map((p) =>
+			p.evaluate(() =>
+				performance
+					.getEntriesByName("capture")
+					.map((t) => performance.timeOrigin + t.startTime),
+			),
+		),
+	);
+	for (const t of times) expect(t).toHaveLength(4);
+	const skew = times[0].map((t, i) => Math.abs(t - times[1][i]));
+	console.log("Capture differences (ms)", skew);
+	expect(Math.max(...skew)).toBeLessThan(600);
 	expect(files[0].equals(files[1])).toBeTruthy();
 	expect([files[0].readUInt32BE(16), files[0].readUInt32BE(20)]).toEqual([
 		2560, 3840,

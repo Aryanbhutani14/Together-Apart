@@ -134,7 +134,7 @@ input[type="text"] {
 .finished canvas {
 	max-width: 100%;
 }
-button:disabled {
+button.primary:disabled {
 	opacity: 0.65;
 	cursor: default;
 }
@@ -164,5 +164,41 @@ button:disabled {
 	}
 	.stage .actions {
 		margin-top: 12px;
+	}
+}
+
+.stage .view {
+	background: var(--beige);
+}
+.stage .view span {
+	font-size: 14px;
+}
+.live > * {
+	min-width: 0;
+}
+.live aside input {
+	min-width: 0;
+}
+.finished .editor {
+	align-items: center;
+}
+.editor h3 {
+	font-size: 40px;
+}
+.editor .keepsake {
+	font: 28px var(--pen);
+	color: #91584e;
+	margin-bottom: 6px;
+}
+@media (max-width: 850px) {
+	.live aside {
+		grid-row: auto;
+	}
+	.finished .editor {
+		justify-items: center;
+	}
+	.finished .editor > div {
+		width: 100%;
+		max-width: 320px;
 	}
 }
