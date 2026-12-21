@@ -3,7 +3,7 @@ import "./booth.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
 
-function snap(video: HTMLVideoElement) {
+export function snap(video: HTMLVideoElement) {
 	if (video.readyState < 2 || !video.videoWidth) throw Error();
 	const canvas = document.createElement("canvas");
 	canvas.width = 1200;

@@ -1,3 +1,4 @@
+import { Live } from "./Live";
 import { Duo } from "./Duo";
 import { createRoot } from "react-dom/client";
 import { useRef, useState } from "react";
@@ -40,7 +41,11 @@ function Prints() {
 }
 function App() {
 	const [mode, setMode] = useState(
-		location.hash.startsWith("#duo/") ? "Duo" : "",
+		location.hash.startsWith("#live/")
+			? "Live"
+			: location.hash.startsWith("#duo/")
+				? "Duo"
+				: "",
 	);
 	function home() {
 		history.replaceState(null, "", location.pathname);
@@ -106,7 +111,13 @@ function App() {
 							Back home
 						</button>
 						<h2>{mode} Booth</h2>
-						{mode === "Solo" ? <Booth /> : <Duo />}
+						{mode === "Live" ? (
+							<Live />
+						) : mode === "Solo" ? (
+							<Booth />
+						) : (
+							<Duo onLive={() => setMode("Live")} />
+						)}
 					</section>
 				)}
 			</main>

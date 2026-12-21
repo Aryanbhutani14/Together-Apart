@@ -1,39 +1,32 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Booth } from "./Booth";
 import { Strip } from "./Strip";
-export const api = import.meta.env.VITE_API_URL || "/api";
+import { api, Copy } from "./shared";
 type Result = { owner: boolean; expires: number; photos: string[] | null };
-function Copy({ label, url }: { label: string; url: string }) {
-	const [message, set] = useState("");
-	return (
-		<div className="my-4">
-			<label>
-				{label}
-				<input
-					type="text"
-					readOnly
-					value={url}
-					onFocus={(e) => e.currentTarget.select()}
-				/>
-			</label>
-			<button
-				type="button"
-				className="primary"
-				onClick={async () => {
-					try {
-						await navigator.clipboard.writeText(url);
-						set("Copied");
-					} catch {
-						set("Select the link and copy manually");
-					}
-				}}
-			>
-				{message || "Copy link"}
-			</button>
-		</div>
-	);
-}
-export function Duo() {
+export function Duo({ onLive }: { onLive: () => void }) {
+	const controller = useRef<AbortController | null>(null);
+	useEffect(() => () => controller.current?.abort(), []);
+	async function createLive() {
+		lock(true);
+		try {
+			controller.current = new AbortController();
+			const r = await fetch(`${api}/live`, {
+				method: "POST",
+				signal: controller.current.signal,
+			});
+			if (!r.ok) throw Error();
+			const data = await r.json();
+			history.replaceState(
+				null,
+				"",
+				`#live/${data.id}/${data.owner}/${data.guest}`,
+			);
+			onLive();
+		} catch {
+			fail("Could not create a room. Please try again.");
+			lock(false);
+		}
+	}
 	const [hash, update] = useState(location.hash);
 	const [, id, token, invite] = hash.split("/");
 	const [room, show] = useState<Result | null>(null);
@@ -118,17 +111,34 @@ export function Duo() {
 	}
 	if (!hash && !started)
 		return (
-			<>
-				<h3 className="text-2xl mt-6">Finish My Frame</h3>
-				<p>
-					Take four photos now. Send a private link so a friend can add theirs
-					later, side by side.
-				</p>
-				<button type="button" className="primary" onClick={() => start(true)}>
-					Start a strip
-				</button>
-				<p>Live Booth is coming soon.</p>
-			</>
+			<div className="modes">
+				<article>
+					<h3>Finish My Frame</h3>
+					<p>
+						Take four photos now. Send a private link so a friend can add theirs
+						later, side by side.
+					</p>
+					<button type="button" className="primary" onClick={() => start(true)}>
+						Start a strip
+					</button>
+				</article>
+				<article>
+					<h3>Live Booth</h3>
+					<p>
+						Meet on camera. Share a countdown and take four photos together,
+						wherever you are.
+					</p>
+					<button
+						type="button"
+						className="primary"
+						disabled={busy}
+						onClick={createLive}
+					>
+						Create live room
+					</button>
+				</article>
+				{error && <p role="alert">{error}</p>}
+			</div>
 		);
 	return (
 		<>
