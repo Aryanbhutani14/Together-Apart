@@ -8,6 +8,8 @@ Solo, Finish My Frame and Live Booth are implemented and tested locally. The scr
 
 [Landing page](docs/home1440.png) · [Mobile countdown](docs/mobile-live.png) · [Completed strip](docs/result.png)
 
+[Public deployment and verification guide](docs/launch.md)
+
 ## Run locally
 
 Use Node 22.17+ with npm. The frontend and API share a root lockfile. Run `npm ci`, then `npm run api` and `npm run dev` in separate terminals. Visit http://localhost:5173. The dev server proxies /api to port 3001. Solo also works without the API.
@@ -42,7 +44,7 @@ WebRTC carries the preview. Socket.IO exchanges signaling messages, estimates se
 
 ### Network setup
 
-Use one API instance with WebSocket upgrades enabled. Set WEB_ORIGIN to match the page origin exactly, including the port for local development. Leave VITE_API_URL empty locally to use the proxy. For different networks configure STUN_URL (for example `stun:stun.example.org:3478`), TURN_URL (for example `turns:turn.example.org:5349?transport=tcp`) and TURN_SECRET on the server. Use a TURN provider with time-limited shared-secret authentication. The server issues temporary credentials to admitted participants. Without these settings direct connections can work on the same network but restrictive networks may fail.
+Use one API instance with WebSocket upgrades enabled. Set WEB_ORIGIN to match the page origin exactly, including the port for local development. Leave VITE_API_URL empty locally to use the proxy. For Cloudflare Realtime TURN, set TURN_KEY_ID and TURN_KEY_API_TOKEN in Render. For a shared-secret server instead, configure STUN_URL (for example `stun:stun.example.org:3478`), TURN_URL (for example `turns:turn.example.org:5349?transport=tcp`) and TURN_SECRET on the server. Use a TURN provider with time-limited shared-secret authentication. The server issues temporary credentials to admitted participants. Without these settings direct connections can work on the same network but restrictive networks may fail.
 
 Before launch, run a session across Wi-Fi and mobile data. Verify the TURN relay path, cancellation, rejoin, permission denial, camera shutdown and both downloads on real hardware. Check the production Supabase migration, expiration, and deletion separately.
 
