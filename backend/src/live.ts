@@ -1,3 +1,4 @@
+import { cloudflareIce } from "./turn";
 import type { Server as HttpServer } from "node:http";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { Server, type Socket } from "socket.io";
@@ -9,7 +10,12 @@ type Seat = {
 	frames?: string[];
 	validating?: string;
 };
-type Room = { seats: Seat[]; run?: string; timeout?: NodeJS.Timeout };
+type Room = {
+	servers: RTCIceServer[];
+	seats: Seat[];
+	run?: string;
+	timeout?: NodeJS.Timeout;
+};
 const rooms = new Map<string, Room>();
 function reset(room: Room, event: string) {
 	clearTimeout(room.timeout);
@@ -20,7 +26,15 @@ function reset(room: Room, event: string) {
 		seat.socket?.emit(event);
 	}
 }
-function ice() {
+async function ice() {
+	const { TURN_KEY_ID, TURN_KEY_API_TOKEN } = process.env;
+	if (TURN_KEY_ID || TURN_KEY_API_TOKEN)
+		return cloudflareIce(TURN_KEY_ID || "", TURN_KEY_API_TOKEN || "");
+	if (
+		process.env.NODE_ENV === "production" &&
+		!(process.env.TURN_SECRET && process.env.TURN_URL)
+	)
+		throw Error("Relay configuration missing");
 	const servers: RTCIceServer[] = [];
 	if (process.env.STUN_URL) servers.push({ urls: process.env.STUN_URL });
 	if (process.env.TURN_URL && process.env.TURN_SECRET) {
@@ -49,14 +63,16 @@ export function live(
 			allow(null, !req.headers.origin || req.headers.origin === origin),
 		transports: ["websocket"],
 	});
-	app.post("/live", limit, (_, res) => {
+	app.post("/live", limit, async (_, res) => {
 		if (rooms.size >= 100) return res.sendStatus(503);
 		const id = randomUUID();
 		const seats: Seat[] = Array.from({ length: 2 }, () => ({
 			token: randomBytes(32).toString("base64url"),
 			ready: false,
 		}));
-		rooms.set(id, { seats });
+		const servers = await ice();
+		if (rooms.size >= 100) return res.sendStatus(503);
+		rooms.set(id, { seats, servers });
 		setTimeout(() => {
 			const room = rooms.get(id);
 			if (!room) return;
@@ -77,7 +93,7 @@ export function live(
 		}
 		seat.socket = socket;
 		const other = room.seats.find((s) => s !== seat) as Seat;
-		socket.emit("joined", ice());
+		socket.emit("joined", room.servers);
 		if (other.socket) room.seats[0].socket?.emit("offerNow");
 		socket.on("clock", (cb) => {
 			if (typeof cb === "function") cb(Date.now());
