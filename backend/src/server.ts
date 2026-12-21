@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import { live } from "./live";
 import express from "express";
 import type { ErrorRequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -139,7 +141,9 @@ setInterval(
 	() => store.cleanup().catch(() => console.error("Session cleanup failed")),
 	60000,
 ).unref();
-app.listen(
+const server = createServer(app);
+live(app, server, origin, write, validate);
+server.listen(
 	Number(process.env.PORT || 3001),
 	process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1",
 );
